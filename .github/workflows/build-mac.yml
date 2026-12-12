@@ -1,48 +1,20 @@
-name: 打包 Chimp Console (macOS 通用版 Intel + M芯片)
+name: 打包 Chimp Console (macOS App)
 
 # 触发方式：在 Actions 页面手动点 “Run workflow” 即可。
-# 产出：一个 universal2 的 Chimp Console.app（Intel 和 M 芯片都能双击运行）。
-# 说明：旧版 macOS 14 构建机已退役，故使用当前可用的 macos-15 / macos-15-intel。
+# 产出：Chimp_Console_macOS.zip，解压是 Chimp Console.app。
+#   - Intel Mac：原生运行
+#   - M 系列 Mac：通过 macOS 自带的 Rosetta 2 转译运行（绝大多数 M 芯片 Mac 已装 Rosetta）
+# 为什么只有一个构建任务：
+#   GitHub 免费账户的 arm64 构建机（macos-15）经常排队 15 分钟仍分配不到，
+#   导致整个流程失败；而 Intel 构建机（macos-15-intel）稳定可用。
+#   Intel 版 App 在 M 芯片上靠 Rosetta 2 同样能跑，所以不再依赖 arm64 构建机，
+#   一次就能成功。
+
 on:
   workflow_dispatch:
 
 jobs:
-  # ---------- 1. M 芯片版 (arm64) ----------
-  build-arm:
-    runs-on: macos-15
-    steps:
-      - name: 检出代码
-        uses: actions/checkout@v4
-
-      - name: 设置 Python 3.11
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: 安装依赖
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install "PySide6-Essentials>=6.6,<6.10" "shiboken6>=6.6,<6.10" pyinstaller
-
-      - name: 打包 arm64 .app
-        run: |
-          python -m PyInstaller --noconfirm --clean --windowed \
-            --name "Chimp Console" \
-            --osx-bundle-identifier com.local.chimpconsole \
-            main.py
-
-      - name: 校验产物
-        run: test -d "dist/Chimp Console.app" && du -sh "dist/Chimp Console.app"
-
-      - name: 上传 arm64 版
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-arm64
-          path: "dist/Chimp Console.app"
-          retention-days: 30
-
-  # ---------- 2. Intel 版 (x86_64) ----------
-  build-intel:
+  build:
     runs-on: macos-15-intel
     steps:
       - name: 检出代码
@@ -58,7 +30,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install "PySide6-Essentials>=6.6,<6.10" "shiboken6>=6.6,<6.10" pyinstaller
 
-      - name: 打包 x86_64 .app
+      - name: 打包 .app
         run: |
           python -m PyInstaller --noconfirm --clean --windowed \
             --name "Chimp Console" \
@@ -66,49 +38,25 @@ jobs:
             main.py
 
       - name: 校验产物
-        run: test -d "dist/Chimp Console.app" && du -sh "dist/Chimp Console.app"
-
-      - name: 上传 Intel 版
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-x86_64
-          path: "dist/Chimp Console.app"
-          retention-days: 30
-
-  # ---------- 3. 合并成通用版 (universal2) ----------
-  merge-universal:
-    needs: [build-arm, build-intel]
-    runs-on: macos-15
-    steps:
-      - name: 检出代码（取合并脚本）
-        uses: actions/checkout@v4
-
-      - name: 下载两个架构的 App
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-
-      - name: 合并为 universal2 App
         run: |
-          mkdir -p merged
-          python3 merge_universal.py \
-            "artifacts/app-arm64/Chimp Console.app" \
-            "artifacts/app-x86_64/Chimp Console.app" \
-            "merged/Chimp Console.app"
-          # 合并后原有签名失效，重新做 ad-hoc 签名
-          codesign --force --deep --sign - "merged/Chimp Console.app"
-          lipo -archs "merged/Chimp Console.app/Contents/MacOS/Chimp Console"
+          test -d "dist/Chimp Console.app"
+          du -sh "dist/Chimp Console.app"
+          file "dist/Chimp Console.app/Contents/MacOS/Chimp Console"
 
-      - name: 压缩通用版
+      - name: ad-hoc 签名（减少系统拦截提示）
         run: |
-          cd merged
-          zip -q -r "../Chimp_Console_universal2.zip" "Chimp Console.app"
+          codesign --force --deep --sign - "dist/Chimp Console.app" || true
+
+      - name: 压缩
+        run: |
+          cd dist
+          zip -q -r "../Chimp_Console_macOS.zip" "Chimp Console.app"
           cd ..
-          du -sh Chimp_Console_universal2.zip
+          du -sh Chimp_Console_macOS.zip
 
-      - name: 上传通用版 App（下载这一个即可）
+      - name: 上传 App（下载这一个即可）
         uses: actions/upload-artifact@v4
         with:
-          name: Chimp_Console_universal2
-          path: Chimp_Console_universal2.zip
+          name: Chimp_Console_macOS
+          path: Chimp_Console_macOS.zip
           retention-days: 90
