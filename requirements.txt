@@ -1,0 +1,4 @@
+# Python 3.10+ 兼容
+# 只用 QtWidgets/QtCore/QtGui，Essentials 即可，体积比完整 PySide6 小很多
+PySide6-Essentials>=6.6,<6.10
+shiboken6>=6.6,<6.10

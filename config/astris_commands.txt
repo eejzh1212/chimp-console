@@ -1,0 +1,9 @@
+# Astris 命令按钮（右下区域）
+# 格式：按钮名称|实际指令
+# 右键按钮可改名称/指令或删除；顶部“管理”可批量增删改
+打开通信|astrictl adam 1
+关闭通信|astrictl adam 0
+打开充电|astrictl vbus 1
+关闭充电|astrictl vbus 0
+读取电流|astrictl vbus i
+读取电压|astrictl vbus v

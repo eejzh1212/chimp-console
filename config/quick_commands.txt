@@ -1,0 +1,8 @@
+# 顶部快捷指令栏（修改后约 1.5 秒自动生效）
+# 格式：按钮文字|实际指令
+# 以 astrictl 开头的指令自动走 Astris 通道，其余走 nandkdp 终端
+通信开|astrictl adam 1
+通信关|astrictl adam 0
+充电开|astrictl vbus 1
+充电关|astrictl vbus 0
+版本查询|ft version
